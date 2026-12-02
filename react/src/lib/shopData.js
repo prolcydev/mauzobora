@@ -4,7 +4,7 @@ import { db } from './firebase.js';
 const COLLECTIONS = ['products', 'customers', 'sales', 'expenses'];
 const READ_PERMISSIONS = {
   products: ['products', 'pos'],
-  customers: ['customers', 'pos', 'sales'],
+  customers: ['customers', 'pos', 'sales', 'reports'],
   sales: ['sales', 'reports'],
   expenses: ['expenses', 'reports']
 };
@@ -73,7 +73,7 @@ export async function saveShopData(uid, data, previous = null, access = { isOwne
     }
   }
 
-  if (access.isOwner || (access.permissions || []).includes('settings')) {
+  if (access.isOwner || (access.permissions || []).includes('settings') || (access.permissions || []).includes('pos')) {
     operations.push({
       type: 'set',
       ref: doc(db, 'users', uid, 'data', 'meta'),
