@@ -25,11 +25,29 @@ service cloud.firestore {
       return isOwner(uid) || isActiveStaff(uid);
     }
 
+    function hasActivePaidPlan(uid) {
+      let subscriptionPath = /databases/$(database)/documents/subscriptions/$(uid);
+      return exists(subscriptionPath)
+        && get(subscriptionPath).data.status == "active"
+        && get(subscriptionPath).data.plan in ["basic", "premium", "ultra", "duka", "biashara"]
+        && get(subscriptionPath).data.expiresAt is timestamp
+        && get(subscriptionPath).data.expiresAt > request.time;
+    }
+
+    function canAccessShop(uid) {
+      return isOwner(uid) || (isActiveStaff(uid) && hasActivePaidPlan(uid));
+    }
+
     function hasAnyPermission(uid, permissions) {
       return isOwner(uid)
         || (isActiveStaff(uid)
+          && hasActivePaidPlan(uid)
           && request.auth.token.shopPermissions is list
           && request.auth.token.shopPermissions.hasAny(permissions));
+    }
+
+    function canWriteWithPermission(uid, permissions) {
+      return hasActivePaidPlan(uid) && hasAnyPermission(uid, permissions);
     }
 
     match /subscriptions/{uid} {
@@ -43,36 +61,37 @@ service cloud.firestore {
     }
 
     match /users/{uid}/data/{document} {
-      allow read: if (document == "meta" && belongsToShop(uid)) || isOwner(uid);
-      allow create: if document == "meta" && hasAnyPermission(uid, ["settings"]);
-      allow update: if document == "meta" && (hasAnyPermission(uid, ["settings"])
-        || (hasAnyPermission(uid, ["pos"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["next"])));
-      allow delete: if document == "meta" && hasAnyPermission(uid, ["settings"]);
+      allow read: if (document == "meta" && canAccessShop(uid)) || isOwner(uid);
+      allow create: if document == "meta" && canWriteWithPermission(uid, ["settings"]);
+      allow update: if document == "meta" && (canWriteWithPermission(uid, ["settings"])
+        || (canWriteWithPermission(uid, ["pos"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["next"])));
+      allow delete: if document == "meta" && canWriteWithPermission(uid, ["settings"]);
     }
 
     match /users/{uid}/products/{itemId} {
       allow read: if hasAnyPermission(uid, ["products", "pos"]);
-      allow create, update, delete: if hasAnyPermission(uid, ["products", "pos"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["products", "pos"]);
     }
 
     match /users/{uid}/customers/{itemId} {
-      allow read: if hasAnyPermission(uid, ["customers", "pos", "sales"]);
-      allow create, update, delete: if hasAnyPermission(uid, ["customers", "pos"]);
+      allow read: if hasAnyPermission(uid, ["customers", "pos", "sales", "reports"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["customers", "pos"]);
     }
 
     match /users/{uid}/sales/{itemId} {
       allow read: if hasAnyPermission(uid, ["sales", "reports"]);
-      allow create, update, delete: if hasAnyPermission(uid, ["pos", "sales"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["pos", "sales"]);
     }
 
     match /users/{uid}/expenses/{itemId} {
       allow read: if hasAnyPermission(uid, ["expenses", "reports"]);
-      allow create, update, delete: if hasAnyPermission(uid, ["expenses"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["expenses"]);
     }
 
-    // Legacy single-document storage remains owner-only for existing accounts.
+    // Legacy single-document storage remains owner-only. Writes still require an active plan.
     match /users/{uid}/{document=**} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid);
+      allow create, update, delete: if isOwner(uid) && hasActivePaidPlan(uid);
     }
   }
 }
