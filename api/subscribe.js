@@ -10,7 +10,6 @@ const PLANS = {
   ultra:   { amount: 600000, period: "y", durationMonths: 12 }
 };
 const NOT_FOUND_GRACE_MS = 120000;
-const TRIAL_DURATION_MS = 3 * 24 * 60 * 60 * 1000;
 
 function addMonths(timestamp, months) {
   const date = new Date(timestamp);
@@ -175,26 +174,11 @@ export default async function handler(req, res) {
       const subRef = adminDb.doc("subscriptions/" + user.uid);
       let snap = await subRef.get();
       if (!snap.exists) {
-        // Start a three-day Premium trial from the Firebase account creation time.
-        // Existing accounts with a subscription record are never changed here.
-        const authUser = await adminAuth.getUser(user.uid);
-        const createdAtMs = Date.parse(authUser.metadata.creationTime || "");
-        const trialStartsAtMs = Number.isFinite(createdAtMs) ? createdAtMs : Date.now();
-        const trialEndsAtMs = trialStartsAtMs + TRIAL_DURATION_MS;
-        const trialActive = trialEndsAtMs > Date.now();
-        const initialSub = trialActive ? {
-          plan: "premium",
-          status: "active",
-          startedAtMs: trialStartsAtMs,
-          trialEndsAtMs,
-          expiresAtMs: trialEndsAtMs,
-          expiresAt: new Date(trialEndsAtMs),
-          currency: "TZS",
-          updatedAt: FieldValue.serverTimestamp()
-        } : {
+        // New accounts start without a trial. A paid plan is required to activate the shop.
+        const initialSub = {
           plan: "bure",
           status: "free",
-          startedAtMs: trialStartsAtMs,
+          startedAtMs: Date.now(),
           trialEndsAtMs: 0,
           expiresAtMs: 0,
           currency: "TZS",
@@ -206,10 +190,9 @@ export default async function handler(req, res) {
         snap = await subRef.get();
       }
 
-      // Expired trial records fall back to the limited Free plan.
+      // Remove legacy trial access. Paid subscriptions are left unchanged.
       if (
         snap.exists &&
-        !(Number(snap.data().expiresAtMs) > Date.now()) &&
         (snap.data().status === "trial" || Number(snap.data().trialEndsAtMs) > 0)
       ) {
         await subRef.set({
@@ -220,7 +203,7 @@ export default async function handler(req, res) {
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
         snap = await subRef.get();
-      } else if (
+      }      } else if (
         snap.exists &&
         Number(snap.data().expiresAtMs) > Date.now() &&
         !snap.data().expiresAt
