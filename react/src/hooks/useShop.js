@@ -63,7 +63,7 @@ export function useShop() {
           sub = await getSubscription(owner).catch(() => null);
         }
 
-        const access = { isOwner: ownerAccount, permissions: grants };
+        const access = { isOwner: ownerAccount, permissions: grants, canMigrate: sub?.status === 'active' && Number(sub?.expiresAtMs) > Date.now() };
         let shop;
         try {
           shop = await loadShopData(owner, nextUser.displayName || 'My Shop', access);
