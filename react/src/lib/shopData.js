@@ -13,7 +13,7 @@ const emptyShop = name => ({
   expenses: []
 });
 
-export async function loadShopData(uid, displayName = 'My Shop') {
+export async function loadShopData(uid, displayName = 'My Shop', access = { isOwner: true, permissions: [] }) {
   const userDoc = (...parts) => doc(db, 'users', uid, ...parts);
   const [meta, ...snapshots] = await Promise.all([
     getDoc(userDoc('data', 'meta')),
@@ -47,9 +47,9 @@ export async function loadShopData(uid, displayName = 'My Shop') {
   return data;
 }
 
-export async function saveShopData(uid, data, previous = null) {
+export async function saveShopData(uid, data, previous = null, access = { isOwner: true, permissions: [] }) {
   const operations = [];
-  for (const name of COLLECTIONS) {
+  const canWrite = name => access.isOwner || (access.permissions || []).some(permission => ({ products: ['products', 'pos'], customers: ['customers', 'pos'], sales: ['sales', 'pos'], expenses: ['expenses'] }[name] || []).includes(permission));\n  for (const name of COLLECTIONS.filter(canWrite)) {
     const current = new Map((data[name] || []).map(item => [String(item.id), item]));
     const old = new Map((previous?.[name] || []).map(item => [String(item.id), item]));
     for (const [id, item] of current) {
