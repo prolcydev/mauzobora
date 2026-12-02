@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../lib/firebase.js';
-import { loadShopData, saveShopData, getSubscription, subscriptionRequest, emptyShop } from '../lib/shopData.js';
+import { loadShopData, saveShopData, recordSale as persistSale, getSubscription, subscriptionRequest, emptyShop } from '../lib/shopData.js';
 
 const copy = value => JSON.parse(JSON.stringify(value));
 
@@ -118,5 +118,28 @@ export function useShop() {
     return () => clearTimeout(saveTimer.current);
   }, [user, data, subscription, ownerUid, isOwner, permissions]);
 
-  return { user, data, setData, subscription, setSubscription, loading, status, error, setError, ownerUid, isOwner, permissions };
+  const recordSale = async sale => {
+    if (!user || !ownerUid) throw new Error('Your shop session is not ready. Please sign in again.');
+    const result = await persistSale(ownerUid, sale);
+    setData(current => {
+      if (!current) return current;
+      const next = copy(current);
+      result.stockUpdates.forEach(item => {
+        const product = next.products.find(entry => entry.id === item.id);
+        if (product) product.stock = item.stock;
+      });
+      if (result.sale.pay === 'Credit') {
+        const customer = next.customers.find(entry => entry.id === result.sale.cust);
+        if (customer) customer.bal = (Number(customer.bal) || 0) + Number(result.sale.total || 0);
+      }
+      next.sales.push(result.sale);
+      next.next = result.sale.no + 1;
+      previous.current = copy(next);
+      return next;
+    });
+    setStatus('Saved');
+    return result.sale;
+  };
+
+  return { user, data, setData, subscription, setSubscription, loading, status, error, setError, ownerUid, isOwner, permissions, recordSale };
 }
