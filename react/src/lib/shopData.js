@@ -37,6 +37,9 @@ export async function loadShopData(uid, displayName = 'My Shop', access = { isOw
       data[name] = index < 0 ? [] : snapshots[index].docs.map(item => item.data());
     });
   } else {
+    if (!access.isOwner) {
+      throw new Error('The shop owner must open the workspace once to prepare the shop data for worker access.');
+    }
     const [main, oldSales] = await Promise.all([
       getDoc(userDoc('data', 'main')),
       getDoc(userDoc('data', 'sales'))
