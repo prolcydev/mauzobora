@@ -48,10 +48,11 @@ export async function loadShopData(uid, displayName = 'My Shop', access = { isOw
       ? { ...main.data(), sales: oldSales.exists() ? oldSales.data().list || [] : [] }
       : emptyShop(displayName);
     COLLECTIONS.forEach(name => {
-      if (!canRead(name)) data[name] = [];
-      else data[name] ||= [];
+      data[name] ||= [];
+      data[name] = data[name].map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
     });
     data.next ||= 1;
+    if (access.isOwner && access.canMigrate) await saveShopData(uid, data, null, access);
   }
 
   data.set ||= emptyShop(displayName).set;
