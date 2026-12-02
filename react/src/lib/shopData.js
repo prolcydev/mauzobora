@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, runTransaction, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 
 const COLLECTIONS = ['products', 'customers', 'sales', 'expenses'];
@@ -77,11 +77,12 @@ export async function saveShopData(uid, data, previous = null, access = { isOwne
     }
   }
 
-  if (access.isOwner || (access.permissions || []).includes('settings') || (access.permissions || []).includes('pos')) {
+  if (access.isOwner || (access.permissions || []).includes('settings')) {
     operations.push({
       type: 'set',
       ref: doc(db, 'users', uid, 'data', 'meta'),
-      value: { set: data.set, next: data.next }
+      value: access.canMigrate ? { set: data.set, next: data.next } : { set: data.set },
+      merge: true
     });
   }
 
@@ -89,13 +90,13 @@ export async function saveShopData(uid, data, previous = null, access = { isOwne
     const batch = writeBatch(db);
     operations.slice(offset, offset + 400).forEach(operation => {
       if (operation.type === 'delete') batch.delete(operation.ref);
-      else batch.set(operation.ref, operation.value);
+      else batch.set(operation.ref, operation.value, operation.merge ? { merge: true } : undefined);
     });
     await batch.commit();
   }
 }
 
-export async function getSubscription(uid) {
+export async function reserveReceiptNumber(uid) {\n  const metaRef = doc(db, 'users', uid, 'data', 'meta');\n  return runTransaction(db, async transaction => {\n    const snapshot = await transaction.get(metaRef);\n    if (!snapshot.exists()) throw new Error('Shop setup is not ready for sales yet. Ask the shop owner to open the workspace first.');\n    const next = Math.max(1, Number(snapshot.data().next) || 1);\n    transaction.update(metaRef, { next: next + 1 });\n    return next;\n  });\n}\n\nexport async function getSubscription(uid) {
   const snapshot = await getDoc(doc(db, 'subscriptions', uid));
   return snapshot.exists() ? snapshot.data() : null;
 }
