@@ -97,14 +97,41 @@ export async function saveShopData(uid, data, previous = null, access = { isOwne
   }
 }
 
-export async function reserveReceiptNumber(uid) {
-  const metaRef = doc(db, 'users', uid, 'data', 'meta');
+export async function recordSale(uid, sale) {
   return runTransaction(db, async transaction => {
-    const snapshot = await transaction.get(metaRef);
-    if (!snapshot.exists()) throw new Error('Shop setup is not ready for sales yet. Ask the shop owner to open the workspace first.');
-    const next = Math.max(1, Number(snapshot.data().next) || 1);
-    transaction.update(metaRef, { next: next + 1 });
-    return next;
+    const metaRef = doc(db, 'users', uid, 'data', 'meta');
+    const metaSnapshot = await transaction.get(metaRef);
+    if (!metaSnapshot.exists()) throw new Error('Shop setup is not ready for sales yet. Ask the shop owner to open the workspace first.');
+
+    const productRefs = sale.items.map(item => doc(db, 'users', uid, 'products', item.pid));
+    const productSnapshots = [];
+    for (const ref of productRefs) productSnapshots.push(await transaction.get(ref));
+
+    let customerRef = null;
+    let customerSnapshot = null;
+    if (sale.pay === 'Credit' && sale.cust) {
+      customerRef = doc(db, 'users', uid, 'customers', sale.cust);
+      customerSnapshot = await transaction.get(customerRef);
+      if (!customerSnapshot.exists()) throw new Error('The selected customer could not be found.');
+    }
+
+    const productUpdates = productSnapshots.map((snapshot, index) => {
+      if (!snapshot.exists()) throw new Error('A product in this sale no longer exists.');
+      const item = sale.items[index];
+      const stock = Number(snapshot.data().stock) || 0;
+      if (Number(item.qty) > stock) throw new Error('Not enough stock for ' + item.name + '. Refresh the page and try again.');
+      return { ref: snapshot.ref, stock: stock - Number(item.qty) };
+    });
+
+    const receiptNumber = Math.max(1, Number(metaSnapshot.data().next) || 1);
+    const savedSale = { ...sale, no: receiptNumber };
+    transaction.update(metaRef, { next: receiptNumber + 1 });
+    productUpdates.forEach(item => transaction.update(item.ref, { stock: item.stock }));
+    if (customerRef && customerSnapshot) {
+      transaction.update(customerRef, { bal: (Number(customerSnapshot.data().bal) || 0) + Number(sale.total || 0) });
+    }
+    transaction.set(doc(db, 'users', uid, 'sales', sale.id), savedSale);
+    return savedSale;
   });
 }
 
