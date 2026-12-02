@@ -206,7 +206,7 @@ export default async function handler(req, res) {
         snap = await subRef.get();
       }
 
-      // Retire legacy trial records: only a verified paid subscription unlocks the app.
+      // Expired trial records fall back to the limited Free plan.
       if (
         snap.exists &&
         !(Number(snap.data().expiresAtMs) > Date.now()) &&
