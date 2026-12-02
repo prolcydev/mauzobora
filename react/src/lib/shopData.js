@@ -131,7 +131,7 @@ export async function recordSale(uid, sale) {
       transaction.update(customerRef, { bal: (Number(customerSnapshot.data().bal) || 0) + Number(sale.total || 0) });
     }
     transaction.set(doc(db, 'users', uid, 'sales', sale.id), savedSale);
-    return savedSale;
+    return { sale: savedSale, stockUpdates: productUpdates.map(item => ({ id: item.ref.id, stock: item.stock })) };
   });
 }
 
