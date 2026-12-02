@@ -1,30 +1,40 @@
-import {
-  collection, deleteDoc, doc, getDoc, getDocs, setDoc, writeBatch
-} from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 
 const COLLECTIONS = ['products', 'customers', 'sales', 'expenses'];
+const READ_PERMISSIONS = {
+  products: ['products', 'pos'],
+  customers: ['customers', 'pos', 'sales'],
+  sales: ['sales', 'reports'],
+  expenses: ['expenses', 'reports']
+};
+const WRITE_PERMISSIONS = {
+  products: ['products', 'pos'],
+  customers: ['customers', 'pos'],
+  sales: ['sales', 'pos'],
+  expenses: ['expenses']
+};
+
 const emptyShop = name => ({
   set: { name: name || 'My Shop', phone: '', addr: '', tax: 0 },
-  next: 1,
-  products: [],
-  customers: [],
-  sales: [],
-  expenses: []
+  next: 1, products: [], customers: [], sales: [], expenses: []
 });
 
 export async function loadShopData(uid, displayName = 'My Shop', access = { isOwner: true, permissions: [] }) {
   const userDoc = (...parts) => doc(db, 'users', uid, ...parts);
+  const canRead = name => access.isOwner || (access.permissions || []).some(permission => READ_PERMISSIONS[name].includes(permission));
+  const readable = COLLECTIONS.filter(canRead);
   const [meta, ...snapshots] = await Promise.all([
     getDoc(userDoc('data', 'meta')),
-    ...COLLECTIONS.map(name => getDocs(collection(db, 'users', uid, name)))
+    ...readable.map(name => getDocs(collection(db, 'users', uid, name)))
   ]);
 
   let data;
   if (meta.exists()) {
     data = { ...meta.data() };
-    COLLECTIONS.forEach((name, index) => {
-      data[name] = snapshots[index].docs.map(item => item.data());
+    COLLECTIONS.forEach(name => {
+      const index = readable.indexOf(name);
+      data[name] = index < 0 ? [] : snapshots[index].docs.map(item => item.data());
     });
   } else {
     const [main, oldSales] = await Promise.all([
@@ -34,7 +44,10 @@ export async function loadShopData(uid, displayName = 'My Shop', access = { isOw
     data = main.exists()
       ? { ...main.data(), sales: oldSales.exists() ? oldSales.data().list || [] : [] }
       : emptyShop(displayName);
-    COLLECTIONS.forEach(name => { data[name] ||= []; });
+    COLLECTIONS.forEach(name => {
+      if (!canRead(name)) data[name] = [];
+      else data[name] ||= [];
+    });
     data.next ||= 1;
   }
 
@@ -49,23 +62,24 @@ export async function loadShopData(uid, displayName = 'My Shop', access = { isOw
 
 export async function saveShopData(uid, data, previous = null, access = { isOwner: true, permissions: [] }) {
   const operations = [];
-  const canWrite = name => access.isOwner || (access.permissions || []).some(permission => ({ products: ['products', 'pos'], customers: ['customers', 'pos'], sales: ['sales', 'pos'], expenses: ['expenses'] }[name] || []).includes(permission));\n  for (const name of COLLECTIONS.filter(canWrite)) {
+  const canWrite = name => access.isOwner || (access.permissions || []).some(permission => WRITE_PERMISSIONS[name].includes(permission));
+
+  for (const name of COLLECTIONS.filter(canWrite)) {
     const current = new Map((data[name] || []).map(item => [String(item.id), item]));
     const old = new Map((previous?.[name] || []).map(item => [String(item.id), item]));
-    for (const [id, item] of current) {
-      operations.push({ type: 'set', ref: doc(db, 'users', uid, name, id), value: item });
-    }
+    for (const [id, item] of current) operations.push({ type: 'set', ref: doc(db, 'users', uid, name, id), value: item });
     for (const id of old.keys()) {
       if (!current.has(id)) operations.push({ type: 'delete', ref: doc(db, 'users', uid, name, id) });
     }
   }
 
-  const metaRef = doc(db, 'users', uid, 'data', 'meta');
-  operations.push({
-    type: 'set',
-    ref: metaRef,
-    value: { set: data.set, next: data.next }
-  });
+  if (access.isOwner || (access.permissions || []).includes('settings')) {
+    operations.push({
+      type: 'set',
+      ref: doc(db, 'users', uid, 'data', 'meta'),
+      value: { set: data.set, next: data.next }
+    });
+  }
 
   for (let offset = 0; offset < operations.length; offset += 400) {
     const batch = writeBatch(db);
@@ -85,16 +99,11 @@ export async function getSubscription(uid) {
 export async function subscriptionRequest(idToken, payload) {
   const response = await fetch('/api/subscribe', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: 'Bearer ' + idToken
-    },
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + idToken },
     body: JSON.stringify(payload)
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || result.success === false) {
-    throw new Error(result.message || 'The request could not be completed.');
-  }
+  if (!response.ok || result.success === false) throw new Error(result.message || 'The request could not be completed.');
   return result;
 }
 
