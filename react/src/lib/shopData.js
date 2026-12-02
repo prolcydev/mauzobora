@@ -90,13 +90,25 @@ export async function saveShopData(uid, data, previous = null, access = { isOwne
     const batch = writeBatch(db);
     operations.slice(offset, offset + 400).forEach(operation => {
       if (operation.type === 'delete') batch.delete(operation.ref);
-      else batch.set(operation.ref, operation.value, operation.merge ? { merge: true } : undefined);
+      else if (operation.merge) batch.set(operation.ref, operation.value, { merge: true });
+      else batch.set(operation.ref, operation.value);
     });
     await batch.commit();
   }
 }
 
-export async function reserveReceiptNumber(uid) {\n  const metaRef = doc(db, 'users', uid, 'data', 'meta');\n  return runTransaction(db, async transaction => {\n    const snapshot = await transaction.get(metaRef);\n    if (!snapshot.exists()) throw new Error('Shop setup is not ready for sales yet. Ask the shop owner to open the workspace first.');\n    const next = Math.max(1, Number(snapshot.data().next) || 1);\n    transaction.update(metaRef, { next: next + 1 });\n    return next;\n  });\n}\n\nexport async function getSubscription(uid) {
+export async function reserveReceiptNumber(uid) {
+  const metaRef = doc(db, 'users', uid, 'data', 'meta');
+  return runTransaction(db, async transaction => {
+    const snapshot = await transaction.get(metaRef);
+    if (!snapshot.exists()) throw new Error('Shop setup is not ready for sales yet. Ask the shop owner to open the workspace first.');
+    const next = Math.max(1, Number(snapshot.data().next) || 1);
+    transaction.update(metaRef, { next: next + 1 });
+    return next;
+  });
+}
+
+export async function getSubscription(uid) {
   const snapshot = await getDoc(doc(db, 'subscriptions', uid));
   return snapshot.exists() ? snapshot.data() : null;
 }
