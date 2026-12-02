@@ -4,7 +4,7 @@ const ALLOWED = ["pos", "products", "customers", "sales", "expenses", "reports",
 const json = (res, status, body) => res.status(status).json(body);
 
 async function verifiedUser(req, res) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) { json(res, 401, { success: false, message: "Please sign in again." }); return null; }
   try { return await adminAuth.verifyIdToken(token); }
   catch { json(res, 401, { success: false, message: "Your session has expired. Please sign in again." }); return null; }
