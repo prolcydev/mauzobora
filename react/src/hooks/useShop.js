@@ -6,7 +6,7 @@ import { loadShopData, saveShopData, getSubscription, subscriptionRequest, empty
 const copy = value => JSON.parse(JSON.stringify(value));
 
 export function useShop() {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(null);\n  const [ownerUid, setOwnerUid] = useState(null);\n  const [isOwner, setIsOwner] = useState(true);\n  const [permissions, setPermissions] = useState([]);
   const [data, setData] = useState(null);
   const [subscription, setSubscription] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -64,7 +64,7 @@ export function useShop() {
     saveTimer.current = setTimeout(async () => {
       const snapshot = copy(data);
       try {
-        await saveShopData(user.uid, snapshot, previous.current);
+        await saveShopData(ownerUid || user.uid, snapshot, previous.current, { isOwner, permissions });
         previous.current = snapshot;
         setStatus('Saved');
       } catch (cause) {
@@ -74,7 +74,7 @@ export function useShop() {
       }
     }, 350);
     return () => clearTimeout(saveTimer.current);
-  }, [user, data, subscription]);
+  }, [user, data, subscription, ownerUid, isOwner, permissions]);
 
-  return { user, data, setData, subscription, setSubscription, loading, status, error, setError };
+  return { user, data, setData, subscription, setSubscription, loading, status, error, setError, ownerUid, isOwner, permissions };
 }
