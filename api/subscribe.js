@@ -203,7 +203,7 @@ export default async function handler(req, res) {
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
         snap = await subRef.get();
-      }      } else if (
+      } else if (
         snap.exists &&
         Number(snap.data().expiresAtMs) > Date.now() &&
         !snap.data().expiresAt
