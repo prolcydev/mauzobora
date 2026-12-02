@@ -43,9 +43,11 @@ service cloud.firestore {
     }
 
     match /users/{uid}/data/{document} {
-      allow read: if belongsToShop(uid);
-      allow create, update, delete: if document == "meta"
-        && hasAnyPermission(uid, ["settings"]);
+      allow read: if (document == "meta" && belongsToShop(uid)) || isOwner(uid);
+      allow create: if document == "meta" && hasAnyPermission(uid, ["settings"]);
+      allow update: if document == "meta" && (hasAnyPermission(uid, ["settings"])
+        || (hasAnyPermission(uid, ["pos"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["next"])));
+      allow delete: if document == "meta" && hasAnyPermission(uid, ["settings"]);
     }
 
     match /users/{uid}/products/{itemId} {
