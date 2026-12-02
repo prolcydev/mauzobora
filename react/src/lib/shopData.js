@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, runTransaction, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, runTransaction, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
 
 const COLLECTIONS = ['products', 'customers', 'sales', 'expenses'];
@@ -52,7 +52,10 @@ export async function loadShopData(uid, displayName = 'My Shop', access = { isOw
       data[name] = data[name].map(item => ({ ...item, id: item.id || crypto.randomUUID() }));
     });
     data.next ||= 1;
-    if (access.isOwner && access.canMigrate) await saveShopData(uid, data, null, access);
+    if (access.isOwner && access.canMigrate) {
+      await saveShopData(uid, data, null, access);
+      await setDoc(userDoc('data', 'meta'), { next: data.next }, { merge: true });
+    }
   }
 
   data.set ||= emptyShop(displayName).set;
@@ -81,7 +84,7 @@ export async function saveShopData(uid, data, previous = null, access = { isOwne
     operations.push({
       type: 'set',
       ref: doc(db, 'users', uid, 'data', 'meta'),
-      value: access.canMigrate ? { set: data.set, next: data.next } : { set: data.set },
+      value: { set: data.set },
       merge: true
     });
   }
