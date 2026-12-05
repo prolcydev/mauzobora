@@ -3,7 +3,7 @@ import { adminDb, adminAuth, FieldValue } from "../lib/admin.js";
 const ADMIN_CONFIG = adminDb.doc("adminConfig/primary");
 
 function bearer(req) {
-  return String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  return String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
 }
 
 async function verifiedUser(req, res) {
