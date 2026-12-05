@@ -24,7 +24,7 @@ export default function AdminApp() {
   const [mode, setMode] = useState("login");
   const [setupStep, setSetupStep] = useState("create");
   const [notice, setNotice] = useState("");
-  const [email, setEmail] = useState("admin@mauzobora.co.tz");
+  const [email, setEmail] = useState("support@mauzobora.co.tz");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -79,7 +79,7 @@ export default function AdminApp() {
     try {
       if (!configured && setupStep === "create") {
         if (auth.currentUser) await signOut(auth);
-        const credential = await createUserWithEmailAndPassword(auth, "admin@mauzobora.co.tz", password);
+        const credential = await createUserWithEmailAndPassword(auth, "support@mauzobora.co.tz", password);
         const token = await credential.user.getIdToken(true);
         await adminRequest(token, { action: "bootstrap" });
         await credential.user.getIdToken(true);
@@ -91,7 +91,7 @@ export default function AdminApp() {
         return;
       }
 
-      const credential = await signInWithEmailAndPassword(auth, email.trim() || "admin@mauzobora.co.tz", password);
+      const credential = await signInWithEmailAndPassword(auth, email.trim() || "support@mauzobora.co.tz", password);
       if (!configured) {
         const token = await credential.user.getIdToken(true);
         await adminRequest(token, { action: "bootstrap" });
@@ -144,11 +144,11 @@ export default function AdminApp() {
         <div className="mz-admin-eyebrow">SECURE ADMINISTRATION</div>
         <h1>{setup ? (setupStep === "create" ? "Create the first admin account" : "Finish administrator setup") : "Administrator sign in"}</h1>
         <p>{setup
-          ? (setupStep === "create" ? "Create the one administrator account using the approved email address. No email verification is required." : "Sign in with the account created for admin@mauzobora.co.tz to finish the one-time setup.")
+          ? (setupStep === "create" ? "Create the one administrator account using the approved email address. No email verification is required." : "Sign in with the account created for support@mauzobora.co.tz to finish the one-time setup.")
           : "Sign in with the administrator account created during the initial setup."}</p>
         {setup && user && <div className="mz-admin-notice">A different Mauzobora account is currently signed in ({user.email}). Sign out before creating the dedicated administrator account.</div>}
         {(!setup || !user) && <form onSubmit={submit}>
-          <label>Email address<input type="email" autoComplete="username" required value={setup ? "admin@mauzobora.co.tz" : email} onChange={e=>setEmail(e.target.value)} readOnly={setup} placeholder="admin@mauzobora.co.tz"/></label>
+          <label>Email address<input type="email" autoComplete="username" required value={setup ? "support@mauzobora.co.tz" : email} onChange={e=>setEmail(e.target.value)} readOnly={setup} placeholder="support@mauzobora.co.tz"/></label>
           <label>Password<input type="password" autoComplete={setup && setupStep === "create" ? "new-password" : "current-password"} minLength="6" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
           {error && <div className="mz-admin-error" role="alert">{error}</div>}
           {notice && <div className="mz-admin-notice" role="status">{notice}</div>}
