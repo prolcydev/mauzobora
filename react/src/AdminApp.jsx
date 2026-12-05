@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, reload, signOut } from "firebase/auth";
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "./lib/firebase.js";
 import "./admin.css";
 
@@ -80,21 +80,19 @@ export default function AdminApp() {
       if (!configured && setupStep === "create") {
         if (auth.currentUser) await signOut(auth);
         const credential = await createUserWithEmailAndPassword(auth, "admin@mauzobora.co.tz", password);
-        await sendEmailVerification(credential.user);
-        await signOut(auth);
-        setSetupStep("signin");
+        const token = await credential.user.getIdToken(true);
+        await adminRequest(token, { action: "bootstrap" });
+        await credential.user.getIdToken(true);
+        setConfigured(true);
+        setMode("login");
         setPassword("");
-        setNotice("A verification link has been sent to admin@mauzobora.co.tz. Verify the email, then sign in here to finish setting up the administrator.");
+        setNotice("");
+        await loadUsers(credential.user);
         return;
       }
 
       const credential = await signInWithEmailAndPassword(auth, email.trim() || "admin@mauzobora.co.tz", password);
       if (!configured) {
-        await reload(credential.user);
-        if (!credential.user.emailVerified) {
-          await signOut(auth);
-          throw new Error("Please open the verification link sent to admin@mauzobora.co.tz, then return here.");
-        }
         const token = await credential.user.getIdToken(true);
         await adminRequest(token, { action: "bootstrap" });
         await credential.user.getIdToken(true);
@@ -144,9 +142,9 @@ export default function AdminApp() {
       <section className="mz-admin-auth-card">
         <a className="mz-admin-brand" href="/"><img src="/mauzobora-logo.svg" alt=""/> <span>Mauzobora<small>Administration</small></span></a>
         <div className="mz-admin-eyebrow">SECURE ADMINISTRATION</div>
-        <h1>{setup ? (setupStep === "create" ? "Create the first admin account" : "Verify your administrator email") : "Administrator sign in"}</h1>
+        <h1>{setup ? ("Create the first admin account") : "Administrator sign in"}</h1>
         <p>{setup
-          ? (setupStep === "create" ? "Create the one administrator account using the approved email address. Email verification is required before access is granted." : "Verify the email address, then sign in with the password you just created to complete the one-time setup.")
+          ? "Create the one administrator account using the approved email address. No email verification is required."
           : "Sign in with the administrator account created during the initial setup."}</p>
         {setup && user && <div className="mz-admin-notice">A different Mauzobora account is currently signed in ({user.email}). Sign out before creating the dedicated administrator account.</div>}
         {(!setup || !user) && <form onSubmit={submit}>
@@ -154,8 +152,7 @@ export default function AdminApp() {
           <label>Password<input type="password" autoComplete={setup && setupStep === "create" ? "new-password" : "current-password"} minLength="6" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
           {error && <div className="mz-admin-error" role="alert">{error}</div>}
           {notice && <div className="mz-admin-notice" role="status">{notice}</div>}
-          <button className="mz-admin-primary" disabled={busy}>{busy ? "Please wait…" : setup ? (setupStep === "create" ? "Create administrator account" : "Verify email & finish setup") : "Sign in"}</button>
-          {setup && setupStep === "create" && <button type="button" className="mz-admin-secondary" onClick={()=>{setSetupStep("signin");setError("");setNotice("Sign in after verifying admin@mauzobora.co.tz to complete administrator setup.");}}>Already created the account? Continue</button>}
+          <button className="mz-admin-primary" disabled={busy}>{busy ? "Please wait…" : setup ? ("Create administrator account") : "Sign in"}</button>
         </form>}
         {setup && user && <button className="mz-admin-primary" onClick={logout}>Sign out current account</button>}
         {!setup && user && <button className="mz-admin-secondary" onClick={logout}>Sign out</button>}
