@@ -47,12 +47,15 @@ async function listAllAuthUsers() {
 }
 
 async function getUsers() {
-  const [authUsers, subscriptions] = await Promise.all([
+  const [authUsers, subscriptions, config] = await Promise.all([
     listAllAuthUsers(),
-    adminDb.collection("subscriptions").get()
+    adminDb.collection("subscriptions").get(),
+    ADMIN_CONFIG.get()
   ]);
+  const adminUid = config.exists ? config.data().uid : null;
+  const shopAccounts = authUsers.filter(account => account.uid !== adminUid);
   const subscriptionMap = new Map(subscriptions.docs.map(doc => [doc.id, doc.data()]));
-  const records = await Promise.all(authUsers.map(async account => {
+  const records = await Promise.all(shopAccounts.map(async account => {
     const [meta, subscription] = await Promise.all([
       adminDb.doc("users/" + account.uid + "/data/meta").get(),
       Promise.resolve(subscriptionMap.get(account.uid) || null)
