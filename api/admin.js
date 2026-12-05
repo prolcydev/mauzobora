@@ -98,6 +98,7 @@ export default async function handler(req, res) {
     if (action === "bootstrap") {
       const user = await verifiedUser(req, res);
       if (!user) return;
+      if (user.email_verified !== true) { return res.status(403).json({ success: false, message: "Verify admin@mauzobora.co.tz using the email verification link before completing administrator setup." }); }
       if (String(user.email || "").trim().toLowerCase() !== "admin@mauzobora.co.tz") { return res.status(403).json({ success: false, message: "Only admin@mauzobora.co.tz can create the first administrator account." }); }
       if (Date.now() / 1000 - Number(user.auth_time || 0) > 10 * 60) {
         return res.status(401).json({ success: false, message: "Please sign in again before setting up the administrator account." });
