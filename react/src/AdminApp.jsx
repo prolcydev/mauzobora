@@ -146,14 +146,16 @@ export default function AdminApp() {
         <div className="mz-admin-eyebrow">SECURE ADMINISTRATION</div>
         <h1>{setup ? (setupStep === "create" ? "Create the first admin account" : "Verify your administrator email") : "Administrator sign in"}</h1>
         <p>{setup
-          ? "This one-time setup creates the only initial administrator. Once completed, public admin setup is permanently closed."
+          ? (setupStep === "create" ? "Create the one administrator account using the approved email address. Email verification is required before access is granted." : "Verify the email address, then sign in with the password you just created to complete the one-time setup.")
           : "Sign in with the administrator account created during the initial setup."}</p>
         {setup && user && <div className="mz-admin-notice">A different Mauzobora account is currently signed in ({user.email}). Sign out before creating the dedicated administrator account.</div>}
         {(!setup || !user) && <form onSubmit={submit}>
           <label>Email address<input type="email" autoComplete="username" required value={setup ? "admin@mauzobora.co.tz" : email} onChange={e=>setEmail(e.target.value)} readOnly={setup} placeholder="admin@mauzobora.co.tz"/></label>
-          <label>Password<input type="password" autoComplete={setup ? "new-password" : "current-password"} minLength="6" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
+          <label>Password<input type="password" autoComplete={setup && setupStep === "create" ? "new-password" : "current-password"} minLength="6" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
           {error && <div className="mz-admin-error" role="alert">{error}</div>}
-          <button className="mz-admin-primary" disabled={busy}>{busy ? "Please wait…" : setup ? "Create administrator account" : "Sign in"}</button>
+          {notice && <div className="mz-admin-notice" role="status">{notice}</div>}
+          <button className="mz-admin-primary" disabled={busy}>{busy ? "Please wait…" : setup ? (setupStep === "create" ? "Create administrator account" : "Verify email & finish setup") : "Sign in"}</button>
+          {setup && setupStep === "create" && <button type="button" className="mz-admin-secondary" onClick={()=>{setSetupStep("signin");setError("");setNotice("Sign in after verifying admin@mauzobora.co.tz to complete administrator setup.");}}>Already created the account? Continue</button>}
         </form>}
         {setup && user && <button className="mz-admin-primary" onClick={logout}>Sign out current account</button>}
         {!setup && user && <button className="mz-admin-secondary" onClick={logout}>Sign out</button>}
