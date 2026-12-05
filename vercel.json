@@ -4,6 +4,9 @@
   "functions": {
     "api/subscribe.js": {
       "maxDuration": 30
+    },
+    "api/admin.js": {
+      "maxDuration": 30
     }
   },
   "redirects": [
@@ -14,6 +17,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
     {
       "source": "/app",
       "destination": "/index.html"
