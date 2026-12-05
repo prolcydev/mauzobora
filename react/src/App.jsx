@@ -7,6 +7,7 @@ import { auth } from './lib/firebase.js';
 import { subscriptionRequest, emptyShop } from './lib/shopData.js';
 import { useShop } from './hooks/useShop.js';
 import LandingPage from './LandingPage.jsx';
+import AdminApp from './AdminApp.jsx';
 
 const PLANS = {
   basic: { name: 'Basic', price: 40000, period: 'month', products: 300, customers: 300, reports: '90 days', features: ['Up to 300 products', 'Up to 300 customers', '90 days of reports', 'CSV exports'] },
@@ -288,7 +289,7 @@ function topProducts(sales){const map={};sales.forEach(s=>(s.items||[]).forEach(
 function Receipt({sale,shop,customer,onClose}){return <div className="receipt"><div className="receipt-head"><b>{shop.set.name||'Mauzobora Shop'}</b><small>{shop.set.phone} {shop.set.addr}</small><small>Receipt #{String(sale.no).padStart(4,'0')} · {new Date(sale.date).toLocaleString('en-GB')}</small></div>{sale.items.map((i,n)=><div className="receipt-line" key={n}><span>{i.qty} × {i.name}</span><b>{money(i.qty*i.price)}</b></div>)}<hr/><div className="receipt-line"><span>Subtotal</span><b>{money(sale.sub)}</b></div>{sale.disc>0&&<div className="receipt-line"><span>Discount</span><b>−{money(sale.disc)}</b></div>}{sale.tax>0&&<div className="receipt-line"><span>VAT</span><b>{money(sale.tax)}</b></div>}<div className="receipt-line receipt-total"><span>Total</span><b>{money(sale.total)}</b></div>{sale.cash>0&&<><div className="receipt-line"><span>Cash received</span><b>{money(sale.cash)}</b></div><div className="receipt-line"><span>Change</span><b>{money(sale.cash-sale.total)}</b></div></>}<p>{sale.status==='Paid'?'Paid via '+sale.pay:'Refunded'}{customer?' · '+customer.name:''}<br/>Thank you. Come again!</p><div className="modal-actions no-print"><button className="btn btn-secondary" onClick={onClose}>Close</button><button className="btn btn-primary" onClick={()=>window.print()}>Print receipt</button></div></div>}
 function App() {
   const path = window.location.pathname.endsWith('/') && window.location.pathname !== '/' ? window.location.pathname.slice(0, -1) : window.location.pathname;
-  return path === '/app' || path === '/app.html' ? <WorkspaceApp /> : <LandingPage />;
+  return path === '/admin' ? <AdminApp /> : path === '/app' || path === '/app.html' ? <WorkspaceApp /> : <LandingPage />;
 }
 
 export default App;
