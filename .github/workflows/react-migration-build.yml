@@ -1,7 +1,7 @@
 name: React migration build
 on:
   push:
-    branches: [react-migration, fix-landing-page-routing]
+    branches: [react-migration, fix-landing-page-routing, feature/worker-accounts-permissions]
   pull_request:
     branches: [main]
 jobs:

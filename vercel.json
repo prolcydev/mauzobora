@@ -4,6 +4,9 @@
   "functions": {
     "api/subscribe.js": {
       "maxDuration": 30
+    },
+    "api/staff.js": {
+      "maxDuration": 15
     }
   },
   "redirects": [

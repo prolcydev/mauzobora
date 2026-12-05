@@ -1,32 +1,97 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedInAs(uid) {
-      return request.auth != null && request.auth.uid == uid;
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function staffPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/staff/$(request.auth.uid);
+    }
+
+    function isActiveStaff(uid) {
+      return signedIn()
+        && request.auth.token.shopOwnerUid == uid
+        && request.auth.token.shopRole == "worker"
+        && exists(staffPath(uid))
+        && get(staffPath(uid)).data.active == true;
+    }
+
+    function belongsToShop(uid) {
+      return isOwner(uid) || isActiveStaff(uid);
     }
 
     function hasActivePaidPlan(uid) {
       let subscriptionPath = /databases/$(database)/documents/subscriptions/$(uid);
-      return signedInAs(uid)
-        && exists(subscriptionPath)
+      return exists(subscriptionPath)
         && get(subscriptionPath).data.status == "active"
         && get(subscriptionPath).data.plan in ["basic", "premium", "ultra", "duka", "biashara"]
         && get(subscriptionPath).data.expiresAt is timestamp
         && get(subscriptionPath).data.expiresAt > request.time;
     }
 
-    // Users can view their own subscription status, but only the trusted
-    // server-side payment API can create or update subscription records.
+    function canAccessShop(uid) {
+      return isOwner(uid) || (isActiveStaff(uid) && hasActivePaidPlan(uid));
+    }
+
+    function hasAnyPermission(uid, permissions) {
+      return isOwner(uid)
+        || (isActiveStaff(uid)
+          && hasActivePaidPlan(uid)
+          && request.auth.token.shopPermissions is list
+          && request.auth.token.shopPermissions.hasAny(permissions));
+    }
+
+    function canWriteWithPermission(uid, permissions) {
+      return hasActivePaidPlan(uid) && hasAnyPermission(uid, permissions);
+    }
+
     match /subscriptions/{uid} {
-      allow read: if signedInAs(uid);
+      allow read: if belongsToShop(uid);
       allow create, update, delete: if false;
     }
 
-    // Signed-in users may open and view their own dashboard before activation.
-    // Creating, editing or deleting shop records requires a verified paid plan.
+    match /users/{uid}/staff/{workerUid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /users/{uid}/data/{document} {
+      allow read: if (document == "meta" && canAccessShop(uid)) || isOwner(uid);
+      allow create: if document == "meta" && canWriteWithPermission(uid, ["settings"]);
+      allow update: if document == "meta" && (canWriteWithPermission(uid, ["settings"])
+        || (canWriteWithPermission(uid, ["pos"]) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["next"])));
+      allow delete: if document == "meta" && canWriteWithPermission(uid, ["settings"]);
+    }
+
+    match /users/{uid}/products/{itemId} {
+      allow read: if hasAnyPermission(uid, ["products", "pos"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["products", "pos"]);
+    }
+
+    match /users/{uid}/customers/{itemId} {
+      allow read: if hasAnyPermission(uid, ["customers", "pos", "sales", "reports"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["customers", "pos"]);
+    }
+
+    match /users/{uid}/sales/{itemId} {
+      allow read: if hasAnyPermission(uid, ["sales", "reports"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["pos", "sales"]);
+    }
+
+    match /users/{uid}/expenses/{itemId} {
+      allow read: if hasAnyPermission(uid, ["expenses", "reports"]);
+      allow create, update, delete: if canWriteWithPermission(uid, ["expenses"]);
+    }
+
+    // Legacy single-document storage remains owner-only. Writes still require an active plan.
     match /users/{uid}/{document=**} {
-      allow read: if signedInAs(uid);
-      allow create, update, delete: if hasActivePaidPlan(uid);
+      allow read: if isOwner(uid);
+      allow create, update, delete: if isOwner(uid) && hasActivePaidPlan(uid);
     }
   }
 }
