@@ -22,7 +22,7 @@ export default function AdminApp() {
   const [configured, setConfigured] = useState(false);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState("login");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState("admin@mauzobora.co.tz");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -132,7 +132,7 @@ export default function AdminApp() {
           : "Sign in with the administrator account created during the initial setup."}</p>
         {setup && user && <div className="mz-admin-notice">A different Mauzobora account is currently signed in ({user.email}). Sign out before creating the dedicated administrator account.</div>}
         {(!setup || !user) && <form onSubmit={submit}>
-          <label>Email address<input type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="admin@example.com"/></label>
+          <label>Email address<input type="email" autoComplete="username" required value={setup ? "admin@mauzobora.co.tz" : email} onChange={e=>setEmail(e.target.value)} readOnly={setup} placeholder="admin@mauzobora.co.tz"/></label>
           <label>Password<input type="password" autoComplete={setup ? "new-password" : "current-password"} minLength="6" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
           {error && <div className="mz-admin-error" role="alert">{error}</div>}
           <button className="mz-admin-primary" disabled={busy}>{busy ? "Please wait…" : setup ? "Create administrator account" : "Sign in"}</button>
