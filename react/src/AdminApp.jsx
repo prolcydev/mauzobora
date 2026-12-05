@@ -130,7 +130,7 @@ export default function AdminApp() {
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return users;
-    return users.filter(item => [item.email, item.name, item.businessName, item.plan, item.uid]
+    return users.filter(item => [item.email, item.phone, item.name, item.businessName, item.plan, item.uid]
       .some(value => String(value || "").toLowerCase().includes(term)));
   }, [users, search]);
 
@@ -184,18 +184,19 @@ export default function AdminApp() {
         <div className="mz-admin-table-heading"><div><h2>All users</h2><p>{filtered.length} account{filtered.length===1?"":"s"} shown</p></div><input aria-label="Search users" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search business, email or plan…"/></div>
         <div className="mz-admin-table-wrap">
           <table>
-            <thead><tr><th>Business / owner</th><th>Email</th><th>Plan</th><th>Payment status</th><th>Last payment</th><th>Expires</th><th>Registered</th></tr></thead>
+            <thead><tr><th>Business / owner</th><th>Email</th><th>Phone number</th><th>Plan</th><th>Payment status</th><th>Last payment</th><th>Expires</th><th>Registered</th></tr></thead>
             <tbody>
               {filtered.map(item=><tr key={item.uid}>
                 <td><strong>{item.businessName}</strong>{item.name && item.name!==item.businessName && <small>{item.name}</small>}</td>
                 <td>{item.email || "—"}</td>
+                <td>{item.phone ? <a href={"tel:" + item.phone}>{item.phone}</a> : "—"}</td>
                 <td className="mz-admin-plan">{item.plan === "bure" ? "No plan" : item.plan.charAt(0).toUpperCase()+item.plan.slice(1)}</td>
                 <td><span className={"mz-admin-status "+item.subscriptionStatus}>{item.subscriptionStatus==="paid"?"Paid":item.subscriptionStatus==="expired"?"Expired":"Free"}</span></td>
                 <td>{item.lastPaymentAmount ? money(item.lastPaymentAmount) : "—"}</td>
                 <td>{item.expiresAtMs ? date(item.expiresAtMs) : "—"}</td>
                 <td>{date(item.createdAt)}</td>
               </tr>)}
-              {!filtered.length && <tr><td colSpan="7" className="mz-admin-empty">{loadingUsers ? "Loading accounts…" : "No accounts match your search."}</td></tr>}
+              {!filtered.length && <tr><td colSpan="8" className="mz-admin-empty">{loadingUsers ? "Loading accounts…" : "No accounts match your search."}</td></tr>}
             </tbody>
           </table>
         </div>

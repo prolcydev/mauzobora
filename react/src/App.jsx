@@ -81,10 +81,20 @@ function AuthInput({label,type='text',value,onChange,placeholder,autoComplete,re
   </label>;
 }
 function AuthScreen() {
-  const [mode,setMode]=useState('in'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[business,setBusiness]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[googleBusy,setGoogleBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[showPassword,setShowPassword]=useState(false);
+  const [mode,setMode]=useState('in'),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[business,setBusiness]=useState(''),[phone,setPhone]=useState(''),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[googleBusy,setGoogleBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[showPassword,setShowPassword]=useState(false);
   const friendly = e => ({'auth/invalid-credential':'Email or password is incorrect.','auth/email-already-in-use':'An account already exists with this email. Sign in instead.','auth/weak-password':'Use a password with at least 6 characters.','auth/invalid-email':'Enter a valid email address.','auth/too-many-requests':'Too many attempts. Please wait and try again.','auth/unauthorized-domain':'Add this website to Firebase Authentication authorized domains.','auth/popup-closed-by-user':'Google sign-in was cancelled.'}[e.code]||e.message||'Something went wrong. Please try again.');
-  async function submit(e){e.preventDefault();setError('');setNotice('');if(mode==='up'&&!consent){setError('Please accept the Terms and Conditions and acknowledge the Privacy Policy.');return}setBusy(true);try{if(mode==='in')await signInWithEmailAndPassword(auth,email.trim(),password);else{if(!business.trim())throw new Error('Enter your business name.');const result=await createUserWithEmailAndPassword(auth,email.trim(),password);await updateProfile(result.user,{displayName:business.trim()});}}catch(e){setError(friendly(e))}finally{setBusy(false)}}
-  async function google(){setError('');setNotice('');if(mode==='up'&&!consent){setError('Please accept the Terms and Conditions and acknowledge the Privacy Policy.');return}const startedAt=Date.now();setBusy(true);setGoogleBusy(true);try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){setError(friendly(e))}finally{const remaining=Math.max(0,1400-(Date.now()-startedAt));if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));setGoogleBusy(false);setBusy(false)}}
+  const saveContactDetails = async (account, phoneNumber, businessName) => {
+    const token = await account.getIdToken();
+    const response = await fetch('/api/profile', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ phone: phoneNumber, businessName })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) throw new Error(result.message || 'Could not save your contact details. Please try again.');
+  };
+  async function submit(e){e.preventDefault();setError('');setNotice('');if(mode==='up'&&!consent){setError('Please accept the Terms and Conditions and acknowledge the Privacy Policy.');return}if(mode==='up'&&!/^((\+255|0)(6|7)[0-9]{8})$/.test(phone.replace(/[\s-]/g,''))){setError('Enter a valid Tanzanian phone number, e.g. 0712345678 or +255712345678.');return}setBusy(true);try{if(mode==='in')await signInWithEmailAndPassword(auth,email.trim(),password);else{if(!business.trim())throw new Error('Enter your business name.');const result=await createUserWithEmailAndPassword(auth,email.trim(),password);await updateProfile(result.user,{displayName:business.trim()});await saveContactDetails(result.user,phone,business.trim());}}catch(e){setError(friendly(e))}finally{setBusy(false)}}
+  async function google(){setError('');setNotice('');if(mode==='up'&&!consent){setError('Please accept the Terms and Conditions and acknowledge the Privacy Policy.');return}if(mode==='up'&&!/^((\+255|0)(6|7)[0-9]{8})$/.test(phone.replace(/[\s-]/g,''))){setError('Enter a valid Tanzanian phone number, e.g. 0712345678 or +255712345678.');return}const startedAt=Date.now();setBusy(true);setGoogleBusy(true);try{const credential=await signInWithPopup(auth,new GoogleAuthProvider());if(mode==='up'){if(business.trim()&&!credential.user.displayName)await updateProfile(credential.user,{displayName:business.trim()});await saveContactDetails(credential.user,phone,business.trim());}}catch(e){setError(friendly(e))}finally{const remaining=Math.max(0,1400-(Date.now()-startedAt));if(remaining)await new Promise(resolve=>setTimeout(resolve,remaining));setGoogleBusy(false);setBusy(false)}}
   async function reset(){if(!email.trim()){setError('Enter your email address first.');return}try{await sendPasswordResetEmail(auth,email.trim());setNotice('Password reset instructions have been sent to your email.');setError('')}catch(e){setError(friendly(e))}}
   return <main className="auth-layout">
     <section className="auth-story">
@@ -115,7 +125,8 @@ function AuthScreen() {
         </div>
         {mode==='up'&&<div className="auth-registration-fields">
           <AuthInput label="Business name" value={business} onChange={setBusiness} placeholder="e.g. Amani Mini Market" autoComplete="organization"/>
-          <p className="auth-plan-note">No payment is required to create an account. Choose your subscription from your workspace when you're ready.</p>
+          <AuthInput label="Phone number" type="tel" value={phone} onChange={setPhone} placeholder="07XXXXXXXX or +2557XXXXXXXX" autoComplete="tel" />
+          <p className="auth-plan-note">We'll use this number for important account updates, subscription reminders and customer support. No payment is required to create an account.</p>
         </div>}
         <div className="auth-fields">
           <AuthInput label="Email address" type="email" value={email} onChange={setEmail} placeholder="you@example.com" autoComplete="email"/>
