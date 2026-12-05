@@ -56,8 +56,9 @@ async function getUsers() {
   const shopAccounts = authUsers.filter(account => account.uid !== adminUid);
   const subscriptionMap = new Map(subscriptions.docs.map(doc => [doc.id, doc.data()]));
   const records = await Promise.all(shopAccounts.map(async account => {
-    const [meta, subscription] = await Promise.all([
+    const [meta, contact, subscription] = await Promise.all([
       adminDb.doc("users/" + account.uid + "/data/meta").get(),
+      adminDb.doc("users/" + account.uid + "/data/contact").get(),
       Promise.resolve(subscriptionMap.get(account.uid) || null)
     ]);
     const sub = subscription || {};
@@ -68,6 +69,7 @@ async function getUsers() {
     return {
       uid: account.uid,
       email: account.email || "",
+      phone: contact.exists ? (contact.data().phone || "") : "",
       name: account.displayName || "",
       businessName: business || account.displayName || "—",
       createdAt: account.metadata.creationTime || null,
