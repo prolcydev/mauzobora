@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, reload, signOut } from "firebase/auth";
 import { auth } from "./lib/firebase.js";
 import "./admin.css";
 
@@ -22,6 +22,8 @@ export default function AdminApp() {
   const [configured, setConfigured] = useState(false);
   const [checking, setChecking] = useState(true);
   const [mode, setMode] = useState("login");
+  const [setupStep, setSetupStep] = useState("create");
+  const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("admin@mauzobora.co.tz");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,26 +75,42 @@ export default function AdminApp() {
     event.preventDefault();
     setBusy(true);
     setError("");
+    setNotice("");
     try {
-      if (mode === "setup") {
+      if (!configured && setupStep === "create") {
         if (auth.currentUser) await signOut(auth);
-        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        const credential = await createUserWithEmailAndPassword(auth, "admin@mauzobora.co.tz", password);
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        setSetupStep("signin");
+        setPassword("");
+        setNotice("A verification link has been sent to admin@mauzobora.co.tz. Verify the email, then sign in here to finish setting up the administrator.");
+        return;
+      }
+
+      const credential = await signInWithEmailAndPassword(auth, email.trim() || "admin@mauzobora.co.tz", password);
+      if (!configured) {
+        await reload(credential.user);
+        if (!credential.user.emailVerified) {
+          await signOut(auth);
+          throw new Error("Please open the verification link sent to admin@mauzobora.co.tz, then return here.");
+        }
         const token = await credential.user.getIdToken(true);
         await adminRequest(token, { action: "bootstrap" });
         await credential.user.getIdToken(true);
         setConfigured(true);
         setMode("login");
         setPassword("");
+        setNotice("");
         await loadUsers(credential.user);
       } else {
-        const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
         await credential.user.getIdToken(true);
         setPassword("");
         await loadUsers(credential.user);
       }
     } catch (e) {
       setError(e.code === "auth/email-already-in-use"
-        ? "This email already has an account. Sign in with the administrator account instead."
+        ? "An account already exists for this email. Use the administrator sign-in step."
         : e.code === "auth/weak-password"
           ? "Use a password with at least 6 characters."
           : e.code === "auth/invalid-credential"
@@ -126,7 +144,7 @@ export default function AdminApp() {
       <section className="mz-admin-auth-card">
         <a className="mz-admin-brand" href="/"><img src="/mauzobora-logo.svg" alt=""/> <span>Mauzobora<small>Administration</small></span></a>
         <div className="mz-admin-eyebrow">SECURE ADMINISTRATION</div>
-        <h1>{setup ? "Create the first admin account" : "Administrator sign in"}</h1>
+        <h1>{setup ? (setupStep === "create" ? "Create the first admin account" : "Verify your administrator email") : "Administrator sign in"}</h1>
         <p>{setup
           ? "This one-time setup creates the only initial administrator. Once completed, public admin setup is permanently closed."
           : "Sign in with the administrator account created during the initial setup."}</p>
