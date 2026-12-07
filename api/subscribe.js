@@ -5,8 +5,8 @@ import {
 } from "../lib/splashpay.js";
 
 const PLANS = {
-  basic:   { amount: 40000, period: "m", durationMonths: 1 },
-  premium: { amount: 60000, period: "m", durationMonths: 1 },
+  basic:   { amount: 400000, period: "y", durationMonths: 12 },
+  premium: { amount: 500000, period: "y", durationMonths: 12 },
   ultra:   { amount: 600000, period: "y", durationMonths: 12 }
 };
 const NOT_FOUND_GRACE_MS = 120000;
