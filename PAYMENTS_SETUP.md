@@ -6,8 +6,8 @@ Mauzobora now includes a server-side subscription endpoint modelled on the payme
 
 | Plan | Price | Term |
 |---|---:|---|
-| Basic | TSh 40,000 | 1 month |
-| Premium | TSh 60,000 | 1 month |
+| Basic | TSh 400,000 | 12 months |
+| Premium | TSh 500,000 | 12 months |
 | Ultra | TSh 600,000 | 12 months |
 
 The server owns the prices. It does not accept an amount supplied by the browser.
