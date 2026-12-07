@@ -10,8 +10,8 @@ import LandingPage from './LandingPage.jsx';
 import AdminApp from './AdminApp.jsx';
 
 const PLANS = {
-  basic: { name: 'Basic', price: 40000, period: 'month', products: 300, customers: 300, reports: '90 days', features: ['Up to 300 products', 'Up to 300 customers', '90 days of reports', 'CSV exports'] },
-  premium: { name: 'Premium', price: 60000, period: 'month', products: 'Unlimited', customers: 'Unlimited', reports: 'All time', features: ['Unlimited products and customers', 'All-time reports', 'CSV exports', 'Business analytics'] },
+  basic: { name: 'Basic', price: 400000, period: 'year', products: 300, customers: 300, reports: '90 days', features: ['Up to 300 products', 'Up to 300 customers', '90 days of reports', 'CSV exports'] },
+  premium: { name: 'Premium', price: 500000, period: 'year', products: 'Unlimited', customers: 'Unlimited', reports: 'All time', features: ['Unlimited products and customers', 'All-time reports', 'CSV exports', 'Business analytics'] },
   ultra: { name: 'Ultra', price: 600000, period: 'year', products: 'Unlimited', customers: 'Unlimited', reports: 'All time', features: ['Everything in Premium', 'One full year of access', 'Unlimited products and customers', 'Priority support'] }
 };
 const NAV = [
