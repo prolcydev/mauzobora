@@ -9,8 +9,8 @@ const tools = [
 ];
 
 const plans = [
-  { name: 'Basic', price: '40,000', period: 'per month', description: 'For small shops', items: ['Up to 300 products', 'Up to 300 customers', '90 days of reports'] },
-  { name: 'Premium', price: '60,000', period: 'per month', description: 'For growing businesses', items: ['Unlimited products and customers', 'All-time reports', 'Business analytics'], featured: true },
+  { name: 'Basic', price: '400,000', period: 'per year', description: 'For small shops', items: ['Up to 300 products', 'Up to 300 customers', '90 days of reports'] },
+  { name: 'Premium', price: '500,000', period: 'per year', description: 'For growing businesses', items: ['Unlimited products and customers', 'All-time reports', 'Business analytics'], featured: true },
   { name: 'Ultra', price: '600,000', period: 'per year', description: 'Annual Premium access', items: ['Everything in Premium', '12 months of access', 'Priority support'] }
 ];
 
