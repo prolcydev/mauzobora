@@ -26,7 +26,7 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
-  return <div className="mz-site">
+  return <div className="mz-site mz-christmas">\n    <div className="mz-christmas-banner" role="note"><span aria-hidden="true">✦</span> Season’s greetings from Mauzobora <span aria-hidden="true">✦</span><small>Wishing your business a joyful festive season</small></div>
     <div className="mz-utility"><div className="mz-container"><span>Shop management for businesses in Tanzania</span><a href="https://wa.me/255621658007" target="_blank" rel="noreferrer"><i className="fa-brands fa-whatsapp" /> Contact support</a></div></div>
     <header className="mz-header">
       <div className="mz-container mz-header-inner">
