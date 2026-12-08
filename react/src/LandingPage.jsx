@@ -26,7 +26,22 @@ export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
-  return <div className="mz-site mz-christmas">\n    <div className="mz-christmas-banner" role="note"><span aria-hidden="true">✦</span> Season’s greetings from Mauzobora <span aria-hidden="true">✦</span><small>Wishing your business a joyful festive season</small></div>
+  return <div className="mz-site">
+    <div className="mz-christmas-banner" role="note">
+      <svg className="mz-xmas-flower mz-xmas-flower-left" viewBox="0 0 112 76" aria-hidden="true">
+        <path d="M8 68C30 48 53 38 94 13M24 56C13 39 12 28 17 17C31 22 39 32 38 46M46 43C39 24 43 12 54 4C66 15 68 29 58 40M65 31C68 14 80 7 94 7C98 22 90 34 74 39" fill="none" stroke="#47745f" strokeWidth="5" strokeLinecap="round"/>
+        <path d="M17 17C5 24 8 42 24 56C35 46 33 29 17 17ZM54 4C39 11 39 29 46 43C63 37 69 18 54 4ZM94 7C77 1 65 15 65 31C81 38 98 25 94 7Z" fill="#47745f"/>
+        <g fill="#a94a4c"><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(-48 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(12 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(72 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(132 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(192 47 49)"/></g>
+        <circle cx="47" cy="49" r="5" fill="#d6b66b"/><circle cx="87" cy="51" r="4" fill="#a94a4c"/><circle cx="97" cy="45" r="3" fill="#a94a4c"/>
+      </svg>
+      <span className="mz-christmas-message">Season’s greetings <small>Wishing your business a joyful festive season</small></span>
+      <svg className="mz-xmas-flower mz-xmas-flower-right" viewBox="0 0 112 76" aria-hidden="true">
+        <path d="M8 68C30 48 53 38 94 13M24 56C13 39 12 28 17 17C31 22 39 32 38 46M46 43C39 24 43 12 54 4C66 15 68 29 58 40M65 31C68 14 80 7 94 7C98 22 90 34 74 39" fill="none" stroke="#47745f" strokeWidth="5" strokeLinecap="round"/>
+        <path d="M17 17C5 24 8 42 24 56C35 46 33 29 17 17ZM54 4C39 11 39 29 46 43C63 37 69 18 54 4ZM94 7C77 1 65 15 65 31C81 38 98 25 94 7Z" fill="#47745f"/>
+        <g fill="#a94a4c"><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(-48 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(12 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(72 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(132 47 49)"/><ellipse cx="47" cy="49" rx="7" ry="17" transform="rotate(192 47 49)"/></g>
+        <circle cx="47" cy="49" r="5" fill="#d6b66b"/><circle cx="87" cy="51" r="4" fill="#a94a4c"/><circle cx="97" cy="45" r="3" fill="#a94a4c"/>
+      </svg>
+    </div>
     <div className="mz-utility"><div className="mz-container"><span>Shop management for businesses in Tanzania</span><a href="https://wa.me/255621658007" target="_blank" rel="noreferrer"><i className="fa-brands fa-whatsapp" /> Contact support</a></div></div>
     <header className="mz-header">
       <div className="mz-container mz-header-inner">
