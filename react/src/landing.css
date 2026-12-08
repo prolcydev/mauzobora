@@ -82,22 +82,16 @@
 @media(max-width:650px){.mz-hero-image{border-radius:7px;box-shadow:0 10px 24px rgba(16,40,61,.1)}}
 
 
-/* Seasonal Christmas treatment — decorative only; core layout stays unchanged */
-.mz-christmas{--xmas-red:#b8323a;--xmas-gold:#d6ad57}
-.mz-christmas-banner{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:9px 16px;background:linear-gradient(90deg,#123c35,#1b5547 50%,#123c35);color:#fff;text-align:center;font-size:12px;font-weight:700;letter-spacing:.25px}
-.mz-christmas-banner>span{color:#f0cf79;font-size:14px}
-.mz-christmas-banner small{font-size:10px;font-weight:500;color:#e4eee8;letter-spacing:.1px}
-.mz-christmas .mz-nav .mz-nav-start,.mz-christmas .mz-primary-button{background:var(--xmas-red)}
-.mz-christmas .mz-nav .mz-nav-start:hover,.mz-christmas .mz-primary-button:hover{background:#982a31}
-.mz-christmas .mz-hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#f3f6f8 0%,#f3f6f8 72%,#edf5ef 100%)}
-.mz-christmas .mz-hero:after{content:"✦  ❄  ✦";position:absolute;right:3.5%;top:22px;color:#c6a65d;opacity:.32;font-size:24px;letter-spacing:15px;pointer-events:none}
-.mz-christmas .mz-eyebrow{color:var(--xmas-red)}
-.mz-christmas .mz-hero h1 strong{color:#a83239}
-.mz-christmas .mz-tool-icon,.mz-christmas .mz-quick-icon{background:#f8eeee;color:var(--xmas-red)}
-.mz-christmas .mz-plan-featured{border-color:var(--xmas-red)}
-.mz-christmas .mz-plan-label{background:#f8eeee;color:var(--xmas-red)}
-.mz-christmas .mz-plan-button-primary{background:var(--xmas-red)}
-.mz-christmas .mz-plan-button-primary:hover{background:#982a31}
-.mz-christmas .mz-support-section{background:#f5f8f5}
-.mz-christmas .mz-footer{border-top:3px solid var(--xmas-gold)}
-@media(max-width:650px){.mz-christmas-banner{gap:7px;padding:8px 12px;font-size:11px}.mz-christmas-banner small{flex-basis:100%;font-size:9px}.mz-christmas .mz-hero:after{right:4%;top:12px;font-size:18px;letter-spacing:8px}}
+
+/* Subtle Christmas floral accents — preserve the original Mauzobora palette */
+.mz-christmas-banner{min-height:76px;display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,54px);padding:7px 20px;background:#fff;border-bottom:1px solid var(--line);color:var(--navy);text-align:center}
+.mz-xmas-flower{display:block;width:94px;height:64px;flex:none}
+.mz-xmas-flower-right{transform:scaleX(-1)}
+.mz-christmas-message{display:flex;flex-direction:column;gap:2px;font:700 13px Manrope;letter-spacing:.1px;color:var(--navy)}
+.mz-christmas-message small{font:500 11px 'DM Sans',Arial,sans-serif;color:var(--muted);letter-spacing:0}
+@media(max-width:650px){
+ .mz-christmas-banner{min-height:58px;gap:8px;padding:5px 10px}
+ .mz-xmas-flower{width:57px;height:43px}
+ .mz-christmas-message{font-size:11px}
+ .mz-christmas-message small{font-size:9px}
+}
