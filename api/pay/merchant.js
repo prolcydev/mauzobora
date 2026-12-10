@@ -8,7 +8,7 @@ function hashKey(value) {
   return crypto.createHash("sha256").update(value).digest("hex");
 }
 async function authenticatedUser(req, res) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
   if (!token) {
     res.status(401).json({ success: false, message: "Sign in to access your merchant workspace." });
     return null;
@@ -27,8 +27,7 @@ function publicMerchant(data, uid) {
     email: data.email,
     mode: data.mode || "test",
     status: data.status || "sandbox",
-    keyPrefix: data.keyPrefix || "mp_test_",
-    createdAt: data.createdAt || null
+    keyPrefix: data.keyPrefix || "mp_test_"
   };
 }
 
