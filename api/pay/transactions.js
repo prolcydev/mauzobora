@@ -2,7 +2,7 @@ import { adminDb, adminAuth } from "../../lib/admin.js";
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="GET")return res.status(405).json({success:false,message:"Method not allowed."});
- const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+ const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
  if(!token)return res.status(401).json({success:false,message:"Sign in required."});
  try{
   const user=await adminAuth.verifyIdToken(token);
