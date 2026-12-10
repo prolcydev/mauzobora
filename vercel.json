@@ -67,22 +67,62 @@
     },
     {
       "source": "/pay/:path*",
-      "destination": "/pay/index.html"
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
     },
     {
       "source": "/docs",
-      "destination": "/pay/index.html"
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
     },
     {
       "source": "/dashboard/:path*",
-      "destination": "/pay/index.html"
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
     },
     {
       "source": "/dashboard",
-      "destination": "/pay/index.html"
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
     },
     {
       "source": "/login",
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
       "destination": "/pay/index.html"
     },
     {
