@@ -16,7 +16,7 @@ function cors(res) {
   res.setHeader("Cache-Control", "no-store");
 }
 async function getMerchant(req, res) {
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   if (!token) {
     res.status(401).json({ success: false, error: "missing_api_key", message: "Provide your API key in the Authorization header." });
     return null;
@@ -90,6 +90,10 @@ export default async function handler(req, res) {
       if (!phone) {
         return res.status(400).json({ success: false, error: "invalid_phone", message: "Use a valid Tanzanian mobile number, for example 2557XXXXXXXX." });
       }
+      const idempotencyKey = String(req.headers["idempotency-key"] || "").trim();
+      if (!/^[A-Za-z0-9._:-]{8,100}$/.test(idempotencyKey)) {
+        return res.status(400).json({ success: false, error: "idempotency_key_required", message: "Provide an Idempotency-Key header (8–100 letters, numbers, dots, underscores, colons or hyphens)." });
+      }
       const reference = newReference();
       const isLive = merchant.key.mode === "live" && merchant.data.mode === "live" && process.env.MAUZOBORA_PAY_LIVE_ENABLED === "true";
       const record = {
@@ -107,7 +111,41 @@ export default async function handler(req, res) {
         createdAtMs: Date.now(),
         updatedAt: FieldValue.serverTimestamp()
       };
-      await adminDb.collection("payTransactions").doc(reference).set(record);
+      const idempotencyRef = adminDb.collection("payIdempotency").doc(hashKey(merchant.id + ":" + idempotencyKey));
+      const transactionRef = adminDb.collection("payTransactions").doc(reference);
+      const reservation = await adminDb.runTransaction(async tx => {
+        const existing = await tx.get(idempotencyRef);
+        if (existing.exists) return { reference: existing.data().reference, reused: true };
+        tx.create(idempotencyRef, {
+          merchantId: merchant.id,
+          reference,
+          amount,
+          currency,
+          phone,
+          createdAt: FieldValue.serverTimestamp()
+        });
+        tx.create(transactionRef, record);
+        return { reference, reused: false };
+      });
+      if (reservation.reused) {
+        const existingSnap = await adminDb.collection("payTransactions").doc(reservation.reference).get();
+        if (!existingSnap.exists) {
+          return res.status(409).json({ success: false, error: "idempotency_conflict", message: "This idempotency key is already reserved. Use a new key." });
+        }
+        const existing = existingSnap.data();
+        if (Number(existing.amount) !== amount || existing.currency !== currency || existing.phone !== phone) {
+          return res.status(409).json({ success: false, error: "idempotency_payload_mismatch", message: "This idempotency key was already used with different payment details." });
+        }
+        return res.status(200).json({
+          success: true,
+          reused: true,
+          test_mode: existing.mode === "test",
+          reference: existing.reference,
+          status: existing.status,
+          message: "Existing payment returned for this idempotency key.",
+          status_url: "https://pay.mauzobora.co.tz/api/v1/payments?reference=" + encodeURIComponent(existing.reference)
+        });
+      }
 
       if (!isLive) {
         return res.status(201).json({
