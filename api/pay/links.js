@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { adminDb, adminAuth, FieldValue } from "../../lib/admin.js";
-async function userFrom(req,res){const token=String(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");if(!token){res.status(401).json({success:false,message:"Sign in required."});return null;}try{return await adminAuth.verifyIdToken(token);}catch{res.status(401).json({success:false,message:"Session expired."});return null;}}
+async function userFrom(req,res){const token=String(req.headers.authorization||"").replace(/^Bearer\s+/i,"");if(!token){res.status(401).json({success:false,message:"Sign in required."});return null;}try{return await adminAuth.verifyIdToken(token);}catch{res.status(401).json({success:false,message:"Session expired."});return null;}}
 export default async function handler(req,res){
  res.setHeader("Cache-Control","no-store");
  if(req.method!=="GET"&&req.method!=="POST")return res.status(405).json({success:false,message:"Method not allowed."});
