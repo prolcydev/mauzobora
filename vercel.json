@@ -16,6 +16,12 @@
     },
     "api/v1/payments.js": {
       "maxDuration": 30
+    },
+    "api/pay/links.js": {
+      "maxDuration": 15
+    },
+    "api/pay/checkout.js": {
+      "maxDuration": 30
     }
   },
   "redirects": [
@@ -28,22 +34,42 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "has": [{ "type": "host", "value": "pay.mauzobora.co.tz" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
       "destination": "/api/$1"
     },
     {
       "source": "/assets/(.*)",
-      "has": [{ "type": "host", "value": "pay.mauzobora.co.tz" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
       "destination": "/assets/$1"
     },
     {
       "source": "/mauzobora-logo.svg",
-      "has": [{ "type": "host", "value": "pay.mauzobora.co.tz" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
       "destination": "/mauzobora-logo.svg"
     },
     {
       "source": "/(.*)",
-      "has": [{ "type": "host", "value": "pay.mauzobora.co.tz" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
       "destination": "/pay/$1"
     },
     {
