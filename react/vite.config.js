@@ -10,7 +10,10 @@ export default defineConfig({
     outDir: resolve(process.cwd(), 'dist'),
     emptyOutDir: true,
     rollupOptions: {
-      input: resolve(process.cwd(), 'react/index.html')
+      input: [
+        resolve(process.cwd(), 'react/index.html'),
+        resolve(process.cwd(), 'react/pay/index.html')
+      ]
     }
   }
 });
