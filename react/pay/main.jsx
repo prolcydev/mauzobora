@@ -40,8 +40,12 @@ function AuthPanel({ onClose, onSuccess }) {
       const credential = mode === 'signup'
         ? await createUserWithEmailAndPassword(auth, email.trim(), password)
         : await signInWithEmailAndPassword(auth, email.trim(), password);
-      if (mode === 'signup') await merchantRequest(credential.user, 'POST', { action: 'create', businessName: name });
-      onSuccess(credential.user);
+      let createdKey = '';
+      if (mode === 'signup') {
+        const setup = await merchantRequest(credential.user, 'POST', { action: 'create', businessName: name });
+        createdKey = setup.apiKey || '';
+      }
+      onSuccess(credential.user, createdKey);
     } catch (err) {
       setError(err.code === 'auth/email-already-in-use' ? 'An account already exists with this email. Sign in instead.' : err.code === 'auth/weak-password' ? 'Use a password with at least 6 characters.' : err.message || 'Unable to continue.');
     } finally { setBusy(false); }
@@ -53,9 +57,9 @@ function CodeBlock({ children }) {
   return <pre className="pay-code"><code>{children}</code><button onClick={() => navigator.clipboard?.writeText(children)} title="Copy code"><i className="fa-regular fa-copy" /></button></pre>;
 }
 
-function Dashboard({ user, onClose }) {
+function Dashboard({ user, onClose, initialKey }) {
   const [merchant, setMerchant] = useState(null);
-  const [key, setKey] = useState('');
+  const [key, setKey] = useState(initialKey || '');
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
@@ -101,6 +105,7 @@ function App() {
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [initialKey, setInitialKey] = useState('');
   useEffect(() => onAuthStateChanged(auth, next => { setUser(next); setAuthReady(true); }), []);
   async function logout() { await signOut(auth); }
   return <div className="pay-site"><Header user={user} onSignIn={() => setAuthOpen(true)} />
@@ -111,10 +116,10 @@ function App() {
       <section className="pay-platform section-pad" id="platform"><div className="pay-wrap"><div className="pay-section-intro"><span className="pay-eyebrow">THE PLATFORM</span><h2>One integration.<br /><em>A simpler payment flow.</em></h2><p>Integrate once and use a consistent API to initiate and verify payments through connected providers.</p></div><div className="pay-feature-grid"><article><span><i className="fa-solid fa-plug" /></span><h3>Unified API</h3><p>Use one consistent request format instead of building a separate integration for every provider.</p></article><article><span><i className="fa-solid fa-mobile-screen-button" /></span><h3>Mobile money ready</h3><p>Start with supported Tanzanian mobile-money payment flows through our provider integration.</p></article><article><span><i className="fa-solid fa-circle-check" /></span><h3>Verified payment status</h3><p>Payment status is checked server-to-server. A browser redirect alone never confirms a payment.</p></article><article><span><i className="fa-solid fa-chart-line" /></span><h3>Merchant workspace</h3><p>Manage your integration credentials and follow the developer setup from one dashboard.</p></article></div></div></section>
       <section className="pay-developers section-pad" id="developers"><div className="pay-wrap pay-dev-grid"><div><span className="pay-eyebrow">FOR DEVELOPERS</span><h2>Get started with<br /><em>a few API calls.</em></h2><p>Create a sandbox account, generate your API key and make payment requests from your backend. Keep your secret key private.</p><button className="pay-button pay-button-dark" onClick={() => setAuthOpen(true)}>Open developer dashboard <i className="fa-solid fa-arrow-right" /></button></div><div className="pay-doc-card"><div className="pay-doc-top"><span>API QUICK REFERENCE</span><span className="pay-doc-version">v1</span></div><div className="pay-doc-row"><span>BASE URL</span><code>https://pay.mauzobora.co.tz/api/v1</code></div><div className="pay-doc-row"><span>CREATE PAYMENT</span><code>POST /payments</code></div><div className="pay-doc-row"><span>CHECK STATUS</span><code>GET /payments?reference=…</code></div><div className="pay-doc-row"><span>AUTHENTICATION</span><code>Bearer API_KEY</code></div><div className="pay-doc-note"><i className="fa-solid fa-circle-info" /> Sandbox credentials are separate from live credentials. Never place API secrets in frontend JavaScript.</div></div></div></section>
       <section className="pay-security section-pad" id="security"><div className="pay-wrap pay-security-inner"><div><span className="pay-eyebrow">SECURITY BY DESIGN</span><h2>Payments should be<br /><em>verified, not assumed.</em></h2></div><div className="pay-security-points"><p><i className="fa-solid fa-lock" /> API credentials are checked on the server.</p><p><i className="fa-solid fa-server" /> Provider secrets never reach the browser.</p><p><i className="fa-solid fa-shield-halved" /> Successful payments require provider-side verification.</p><p><i className="fa-solid fa-database" /> Merchant transactions are stored separately from Mauzobora shop records.</p></div></div></section>
-      <section className="pay-portal-anchor" id="portal">{authReady && user ? <Dashboard user={user} onClose={logout} /> : <div className="pay-wrap pay-portal-cta"><div><span className="pay-eyebrow">MERCHANT PORTAL</span><h2>Build with Mauzobora Pay.</h2><p>Create a sandbox account and get your integration credentials.</p></div><button className="pay-button pay-button-primary" onClick={() => setAuthOpen(true)}>Access dashboard <i className="fa-solid fa-arrow-right" /></button></div>}</section>
+      <section className="pay-portal-anchor" id="portal">{authReady && user ? <Dashboard user={user} onClose={logout} initialKey={initialKey} /> : <div className="pay-wrap pay-portal-cta"><div><span className="pay-eyebrow">MERCHANT PORTAL</span><h2>Build with Mauzobora Pay.</h2><p>Create a sandbox account and get your integration credentials.</p></div><button className="pay-button pay-button-primary" onClick={() => setAuthOpen(true)}>Access dashboard <i className="fa-solid fa-arrow-right" /></button></div>}</section>
     </main>
     <footer className="pay-footer"><div className="pay-wrap pay-footer-inner"><Brand /><span>© {new Date().getFullYear()} Mauzobora Pay. A Mauzobora service.</span><a href="https://mauzobora.co.tz">Mauzobora.co.tz <i className="fa-solid fa-arrow-up-right-from-square" /></a></div></footer>
-    {authOpen && <AuthPanel onClose={() => setAuthOpen(false)} onSuccess={() => { setAuthOpen(false); setTimeout(() => document.getElementById('portal')?.scrollIntoView({ behavior: 'smooth' }), 100); }} />}
+    {authOpen && <AuthPanel onClose={() => setAuthOpen(false)} onSuccess={(nextUser, createdKey) => { setInitialKey(createdKey || ''); setAuthOpen(false); setTimeout(() => document.getElementById('portal')?.scrollIntoView({ behavior: 'smooth' }), 100); }} />}
   </div>;
 }
 
