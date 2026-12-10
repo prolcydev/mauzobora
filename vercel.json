@@ -22,6 +22,9 @@
     },
     "api/pay/checkout.js": {
       "maxDuration": 30
+    },
+    "api/pay/transactions.js": {
+      "maxDuration": 15
     }
   },
   "redirects": [
@@ -61,6 +64,26 @@
         }
       ],
       "destination": "/mauzobora-logo.svg"
+    },
+    {
+      "source": "/pay/:path*",
+      "destination": "/pay/index.html"
+    },
+    {
+      "source": "/docs",
+      "destination": "/pay/index.html"
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/pay/index.html"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/pay/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/pay/index.html"
     },
     {
       "source": "/(.*)",
