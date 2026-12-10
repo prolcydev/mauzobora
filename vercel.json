@@ -10,6 +10,21 @@
     },
     "api/profile.js": {
       "maxDuration": 15
+    },
+    "api/pay/merchant.js": {
+      "maxDuration": 15
+    },
+    "api/v1/payments.js": {
+      "maxDuration": 30
+    },
+    "api/pay/links.js": {
+      "maxDuration": 15
+    },
+    "api/pay/checkout.js": {
+      "maxDuration": 30
+    },
+    "api/pay/transactions.js": {
+      "maxDuration": 15
     }
   },
   "redirects": [
@@ -20,6 +35,106 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/assets/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
+      "destination": "/assets/$1"
+    },
+    {
+      "source": "/mauzobora-logo.svg",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
+      "destination": "/mauzobora-logo.svg"
+    },
+    {
+      "source": "/pay/:path*",
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
+    },
+    {
+      "source": "/docs",
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard/:path*",
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
+    },
+    {
+      "source": "/login",
+      "destination": "/pay/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
+      "destination": "/pay/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "pay.mauzobora.co.tz"
+        }
+      ],
+      "destination": "/pay/$1"
+    },
     {
       "source": "/admin",
       "destination": "/index.html"
